@@ -1,0 +1,16 @@
+# 音频文件
+*.wav
+*.mp3
+*.flac
+*.m4a
+
+# 推理输出（不提交）
+*.full.json
+*.json
+
+# Python
+__pycache__/
+*.pyc
+*.egg-info/
+.venv/
+venv*/
