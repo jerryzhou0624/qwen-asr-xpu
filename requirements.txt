@@ -1,0 +1,13 @@
+# Qwen3-ASR XPU inference dependencies
+#
+# 1. Install PyTorch with XPU support first (not on PyPI, needs special index):
+#    pip install torch torchvision torchaudio --index-url https://download.pytorch.org/whl/xpu
+#
+# 2. Then install everything else:
+#    pip install -r requirements.txt
+
+
+qwen-asr>=0.0.6
+numpy
+librosa
+soundfile

@@ -64,24 +64,19 @@ pip install intel-extension-for-pytorch==2.5.0   # 对应 PyTorch 2.5.x
 ### 2.3 安装项目依赖
 
 ```bash
-# 音频处理库
-pip install librosa soundfile
-
-# Qwen3-ASR 模型依赖
-pip install -r Qwen3-ASR/requirements.txt
-# 或手动安装
-pip install transformers>=4.57.6 accelerate>=1.12.0 numpy
+pip install -r requirements.txt
 ```
+
+`requirements.txt` 包含 `qwen-asr`、`numpy`、`librosa`、`soundfile`，通过 PyPI 直接安装，无需克隆子模块。
 
 ### 2.4 完整一键安装（Windows）
 
 ```bash
-# 必装：PyTorch XPU 原生版本
+# 第一步：必装 PyTorch XPU 原生版本（需指定特殊源）
 pip install torch torchvision torchaudio --index-url https://download.pytorch.org/whl/xpu
 
-# 必装：模型和音频依赖
-pip install transformers accelerate librosa soundfile numpy
-cd Qwen3-ASR && pip install -e . && cd ..
+# 第二步：安装所有其他依赖
+pip install -r requirements.txt
 
 # 可选：IPEX 算子优化（版本需与 PyTorch 对齐）
 # pip install intel-extension-for-pytorch==2.5.0
@@ -138,13 +133,13 @@ D:\models\Qwen3-ForcedAligner-0.6B
 ## 4. 基本用法
 
 ```
-python test-pytorch-xpu.py <model_path> <wav_file> [选项]
+python asr-pytorch-xpu.py <model_path> <wav_file> [选项]
 ```
 
 ### 最简调用
 
 ```bash
-python test-pytorch-xpu.py "Qwen/Qwen3-ASR-1.7B" audio.wav
+python asr-pytorch-xpu.py "Qwen/Qwen3-ASR-1.7B" audio.wav
 ```
 
 ### 预期输出
@@ -205,49 +200,49 @@ Italian  Portuguese  Russian  Arabic  Thai  Vietnamese
 ### 中文语音识别（自动检测）
 
 ```bash
-python test-pytorch-xpu.py "Qwen/Qwen3-ASR-1.7B" speech_zh.wav
+python asr-pytorch-xpu.py "Qwen/Qwen3-ASR-1.7B" speech_zh.wav
 ```
 
 ### 强制指定中文，加快解码
 
 ```bash
-python test-pytorch-xpu.py "Qwen/Qwen3-ASR-1.7B" speech_zh.wav --language Chinese
+python asr-pytorch-xpu.py "Qwen/Qwen3-ASR-1.7B" speech_zh.wav --language Chinese
 ```
 
 ### 英文语音识别
 
 ```bash
-python test-pytorch-xpu.py "Qwen/Qwen3-ASR-1.7B" speech_en.wav --language English
+python asr-pytorch-xpu.py "Qwen/Qwen3-ASR-1.7B" speech_en.wav --language English
 ```
 
 ### 使用轻量模型，节省显存
 
 ```bash
-python test-pytorch-xpu.py "Qwen/Qwen3-ASR-0.6B" audio.wav --device xpu:0
+python asr-pytorch-xpu.py "Qwen/Qwen3-ASR-0.6B" audio.wav --device xpu:0
 ```
 
 ### 使用本地模型路径
 
 ```bash
-python test-pytorch-xpu.py "D:\models\Qwen3-ASR-1.7B" audio.wav
+python asr-pytorch-xpu.py "D:\models\Qwen3-ASR-1.7B" audio.wav
 ```
 
 ### 长音频（调大 max-tokens）
 
 ```bash
-python test-pytorch-xpu.py "Qwen/Qwen3-ASR-1.7B" long_audio.wav --max-tokens 2048
+python asr-pytorch-xpu.py "Qwen/Qwen3-ASR-1.7B" long_audio.wav --max-tokens 2048
 ```
 
 ### 跳过 IPEX 优化（调试用）
 
 ```bash
-python test-pytorch-xpu.py "Qwen/Qwen3-ASR-0.6B" audio.wav --no-ipex --dtype float32
+python asr-pytorch-xpu.py "Qwen/Qwen3-ASR-0.6B" audio.wav --no-ipex --dtype float32
 ```
 
 ### 多卡环境指定第二块 XPU
 
 ```bash
-python test-pytorch-xpu.py "Qwen/Qwen3-ASR-1.7B" audio.wav --device xpu:1
+python asr-pytorch-xpu.py "Qwen/Qwen3-ASR-1.7B" audio.wav --device xpu:1
 ```
 
 ### 输出句子级别时间戳
@@ -255,7 +250,7 @@ python test-pytorch-xpu.py "Qwen/Qwen3-ASR-1.7B" audio.wav --device xpu:1
 自动下载 `Qwen/Qwen3-ForcedAligner-0.6B` 并同步到 XPU 推理，结果按句子分组：
 
 ```bash
-python test-pytorch-xpu.py "Qwen/Qwen3-ASR-1.7B" audio.wav --timestamps
+python asr-pytorch-xpu.py "Qwen/Qwen3-ASR-1.7B" audio.wav --timestamps
 ```
 
 输出示例：
@@ -273,10 +268,10 @@ Timestamps (4 sentences):
 
 ```bash
 # 自动保存为 audio.json
-python test-pytorch-xpu.py "Qwen/Qwen3-ASR-1.7B" audio.wav --timestamps
+python asr-pytorch-xpu.py "Qwen/Qwen3-ASR-1.7B" audio.wav --timestamps
 
 # 指定保存路径
-python test-pytorch-xpu.py "Qwen/Qwen3-ASR-1.7B" audio.wav --timestamps --output result.json
+python asr-pytorch-xpu.py "Qwen/Qwen3-ASR-1.7B" audio.wav --timestamps --output result.json
 ```
 
 JSON 格式：
@@ -296,7 +291,7 @@ JSON 格式：
 ### 使用本地 ForcedAligner 模型
 
 ```bash
-python test-pytorch-xpu.py "Qwen/Qwen3-ASR-1.7B" audio.wav \
+python asr-pytorch-xpu.py "Qwen/Qwen3-ASR-1.7B" audio.wav \
     --timestamps \
     --forced-aligner "D:\models\Qwen3-ForcedAligner-0.6B"
 ```
@@ -308,13 +303,13 @@ python test-pytorch-xpu.py "Qwen/Qwen3-ASR-1.7B" audio.wav \
 
 ```bash
 # 跳过前 90 秒的片头/音乐，识别剩余部分
-python test-pytorch-xpu.py "Qwen/Qwen3-ASR-1.7B" episode.wav --timestamps --start 90
+python asr-pytorch-xpu.py "Qwen/Qwen3-ASR-1.7B" episode.wav --timestamps --start 90
 
 # 只识别 90s ~ 600s 这段（片头 + 片尾都跳过）
-python test-pytorch-xpu.py "Qwen/Qwen3-ASR-1.7B" episode.wav --timestamps --start 90 --end 600
+python asr-pytorch-xpu.py "Qwen/Qwen3-ASR-1.7B" episode.wav --timestamps --start 90 --end 600
 
 # 只识别某段，不要时间戳
-python test-pytorch-xpu.py "Qwen/Qwen3-ASR-1.7B" episode.wav --start 90 --end 600
+python asr-pytorch-xpu.py "Qwen/Qwen3-ASR-1.7B" episode.wav --start 90 --end 600
 ```
 
 输出的 `timestamps.json` 时间对应原始文件位置（从 90s 开始），而非从 0 开始：
@@ -412,7 +407,7 @@ pip install audioread  # 或安装 ffmpeg 并加入 PATH
 ```bash
 # Windows PowerShell
 $env:HF_ENDPOINT = "https://hf-mirror.com"
-python test-pytorch-xpu.py "Qwen/Qwen3-ASR-1.7B" audio.wav
+python asr-pytorch-xpu.py "Qwen/Qwen3-ASR-1.7B" audio.wav
 
 # 或使用 modelscope
 pip install modelscope
@@ -428,7 +423,7 @@ qwen-asr/
 ├── Qwen3-ASR/              # Qwen3-ASR 原始代码库
 │   ├── qwen_asr/           # Python 包
 │   └── examples/           # 官方示例
-├── test-pytorch-xpu.py     # 本脚本（Intel XPU 推理）
+├── asr-pytorch-xpu.py     # 本脚本（Intel XPU 推理）
 ├── test.py                 # OpenVINO 推理版本
 └── README-XPU.md           # 本文档
 ```

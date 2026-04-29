@@ -3,17 +3,17 @@
 Qwen3-ASR inference with Intel XPU via PyTorch + Intel Extension for PyTorch (IPEX).
 
 Prerequisites:
-    pip install torch --index-url https://download.pytorch.org/whl/xpu
-    pip install librosa soundfile transformers accelerate
+    pip install torch torchvision torchaudio --index-url https://download.pytorch.org/whl/xpu
+    pip install -r requirements.txt
 
 Usage:
-    python test-pytorch-xpu.py <model_path> <wav_file> [options]
+    python asr-pytorch-xpu.py <model_path> <wav_file> [options]
 
 Examples:
-    python test-pytorch-xpu.py "Qwen/Qwen3-ASR-1.7B" audio.wav
-    python test-pytorch-xpu.py "Qwen/Qwen3-ASR-1.7B" audio.wav --language Chinese
-    python test-pytorch-xpu.py "Qwen/Qwen3-ASR-1.7B" audio.wav --timestamps
-    python test-pytorch-xpu.py "Qwen/Qwen3-ASR-1.7B" audio.wav --timestamps \
+    python asr-pytorch-xpu.py "Qwen/Qwen3-ASR-1.7B" audio.wav
+    python asr-pytorch-xpu.py "Qwen/Qwen3-ASR-1.7B" audio.wav --language Chinese
+    python asr-pytorch-xpu.py "Qwen/Qwen3-ASR-1.7B" audio.wav --timestamps
+    python asr-pytorch-xpu.py "Qwen/Qwen3-ASR-1.7B" audio.wav --timestamps \
         --forced-aligner "Qwen/Qwen3-ForcedAligner-0.6B"
 """
 
@@ -27,10 +27,6 @@ from typing import List, Optional
 
 import numpy as np
 
-# Allow running from the repo root: add the local Qwen3-ASR package to sys.path
-_SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, os.path.join(_SCRIPT_DIR, "Qwen3-ASR"))
-
 import torch
 
 try:
@@ -40,12 +36,16 @@ except ImportError:
     _IPEX_AVAILABLE = False
 
 try:
+    from qwen_asr import Qwen3ASRModel
+except ImportError:
+    print("ERROR: qwen-asr not found. Install with: pip install -U qwen-asr")
+    sys.exit(1)
+
+try:
     import librosa
 except ImportError:
     print("ERROR: librosa not found. Install with: pip install librosa")
     sys.exit(1)
-
-from qwen_asr import Qwen3ASRModel
 
 
 _DTYPE_MAP = {
