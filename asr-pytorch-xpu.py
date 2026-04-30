@@ -22,6 +22,7 @@ import json
 import os
 import re
 import sys
+import time
 import unicodedata
 from typing import List, Optional
 
@@ -308,6 +309,50 @@ def _save_json(data, path: str) -> None:
     print(f"  Saved: {path}")
 
 
+class _InferenceTimer:
+    def __init__(self) -> None:
+        self.forced_aligner_calls = 0
+        self.forced_aligner_sec = 0.0
+
+    def wrap_forced_aligner(self, forced_aligner) -> Optional[callable]:
+        if forced_aligner is None:
+            return None
+
+        original_align = forced_aligner.align
+
+        def timed_align(*args, **kwargs):
+            start = time.perf_counter()
+            try:
+                return original_align(*args, **kwargs)
+            finally:
+                self.forced_aligner_calls += 1
+                self.forced_aligner_sec += time.perf_counter() - start
+
+        forced_aligner.align = timed_align
+        return original_align
+
+    @staticmethod
+    def restore_forced_aligner(forced_aligner, original_align) -> None:
+        if forced_aligner is not None and original_align is not None:
+            forced_aligner.align = original_align
+
+
+def _print_timing_summary(
+    *,
+    total_sec: float,
+    transcribe_sec: float,
+    output_sec: float,
+    timer: _InferenceTimer,
+    show_timestamps: bool,
+) -> None:
+    print("\n===== Timing =====")
+    print(f"Total pipeline : {total_sec:.3f}s")
+    print(f"Transcribe()   : {transcribe_sec:.3f}s")
+    print(f"Output/JSON    : {output_sec:.3f}s")
+    if show_timestamps:
+        print(f"Forced aligner : {timer.forced_aligner_sec:.3f}s ({timer.forced_aligner_calls} call(s))")
+
+
 def _print_results(results, show_timestamps: bool) -> None:
     print("\n===== Transcription =====")
     for i, r in enumerate(results):
@@ -449,6 +494,10 @@ def main() -> None:
     _qwen3_mod.MAX_FORCE_ALIGN_INPUT_SECONDS  = args.chunk_size
     chunk_label = f"{args.chunk_size:.0f}s"
     print(f"Running inference... (chunk size: {chunk_label})")
+    timer = _InferenceTimer()
+    original_align = timer.wrap_forced_aligner(asr.forced_aligner)
+    pipeline_start = time.perf_counter()
+    transcribe_start = time.perf_counter()
     try:
         results = asr.transcribe(
             audio=(wav, 16000),
@@ -456,9 +505,12 @@ def main() -> None:
             return_time_stamps=args.timestamps,
         )
     finally:
+        transcribe_sec = time.perf_counter() - transcribe_start
+        _InferenceTimer.restore_forced_aligner(asr.forced_aligner, original_align)
         _qwen3_mod.MAX_ASR_INPUT_SECONDS         = _orig_asr
         _qwen3_mod.MAX_FORCE_ALIGN_INPUT_SECONDS = _orig_fa
 
+    output_start = time.perf_counter()
     _print_results(results, show_timestamps=args.timestamps)
 
     # JSON output
@@ -469,6 +521,15 @@ def main() -> None:
     _save_json(_build_full(results), base + ".full.json")
     if args.timestamps:
         _save_json(_build_segments(results, time_offset=start_sec), base + ".timestamps.json")
+    output_sec = time.perf_counter() - output_start
+    total_sec = time.perf_counter() - pipeline_start
+    _print_timing_summary(
+        total_sec=total_sec,
+        transcribe_sec=transcribe_sec,
+        output_sec=output_sec,
+        timer=timer,
+        show_timestamps=args.timestamps,
+    )
 
 
 if __name__ == "__main__":
